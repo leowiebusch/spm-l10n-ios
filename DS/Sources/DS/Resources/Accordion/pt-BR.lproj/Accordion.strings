@@ -1,0 +1,19 @@
+/* Accordion.strings — chaves "a11y.*" são textos de acessibilidade */
+
+/* MARK: - Visuais */
+"title.fallback" = "Seção";
+
+/* MARK: - Acessibilidade: estado (accessibilityValue do cabeçalho) */
+"a11y.value.expanded" = "Expandido";
+"a11y.value.collapsed" = "Recolhido";
+"a11y.hint.toggle" = "Toque duas vezes para expandir ou recolher";
+
+/* MARK: - Acessibilidade: seleção */
+/* %1$@ = título do item */
+"a11y.selection.checkbox.label" = "Selecionar %1$@";
+/* %1$@ = título do item */
+"a11y.selection.radio_button.label" = "Escolher %1$@";
+"a11y.selection.checked" = "Marcado";
+"a11y.selection.unchecked" = "Desmarcado";
+"a11y.selection.selected" = "Selecionado";
+"a11y.selection.not_selected" = "Não selecionado";
