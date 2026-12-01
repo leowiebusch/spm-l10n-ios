@@ -8,12 +8,15 @@ private let bundle = Bundle.designSystem
 
 /// Tabela declarada no Swift e as chaves que o código usa.
 private struct DeclaredCatalog {
+    let file: String
     let table: String
     let keys: [String]
+    /// Chamadas `text(...)` cuja chave não é um literal — o scanner não consegue enxergá-las.
+    let nonLiteralCalls: Int
 }
 
-/// Lê os `*Catalog.swift` em `Sources/DS`. Convenção: um arquivo por catálogo, com
-/// `static let table = "..."` e as chaves em `.init("chave"...)`.
+/// Lê os tipos `StringTable` em `Sources/DS`. Convenção: um arquivo por tabela, com
+/// `static let table = "..."` e as chaves como literais em `text("chave"...)`.
 private enum SourceScanner {
     static func declaredCatalogs() -> [DeclaredCatalog] {
         swiftFiles().compactMap(catalog(from:))
@@ -32,12 +35,22 @@ private enum SourceScanner {
         return (enumerator?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
     }
 
+    /// Conteúdo do arquivo sem linhas de comentário (exemplos em `///` ou código comentado).
+    private static func codeOnly(_ file: URL) -> String? {
+        try? String(contentsOf: file, encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.drop(while: \.isWhitespace).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
     private static func catalog(from file: URL) -> DeclaredCatalog? {
-        guard let source = try? String(contentsOf: file, encoding: .utf8),
-              source.contains(": TextCatalog"),
+        guard let source = codeOnly(file),
+              source.contains(": StringTable"),
               let table = source.firstMatch(of: /static let table = "([^"]+)"/)?.1
         else { return nil }
-        return DeclaredCatalog(table: String(table), keys: source.matches(of: /\.init\("([^"]+)"/).map { String($0.1) })
+        let keys = source.matches(of: /\btext\("([^"]+)"/).map { String($0.1) }
+        let calls = source.matches(of: /\btext\(/).count
+        return DeclaredCatalog(file: file.lastPathComponent, table: String(table), keys: keys, nonLiteralCalls: calls - keys.count)
     }
 }
 
@@ -65,7 +78,7 @@ struct CatalogTests {
 
     @Test("O scanner encontra catálogos e o bundle tem idiomas")
     func sanity() {
-        #expect(!catalogs.isEmpty, "Nenhum *Catalog.swift encontrado — o scanner quebrou?")
+        #expect(!catalogs.isEmpty, "Nenhum StringTable encontrado — o scanner quebrou?")
         #expect(!bundle.localizations.isEmpty)
     }
 
@@ -88,6 +101,13 @@ struct CatalogTests {
         }
     }
 
+    @Test("Toda chave passada a text(...) é um literal")
+    func keysAreLiterals() {
+        for catalog in catalogs where catalog.nonLiteralCalls > 0 {
+            Issue.record("\(catalog.file): \(catalog.nonLiteralCalls) chamada(s) text(...) com chave não literal — a sincronia não consegue verificá-las")
+        }
+    }
+
     @Test("Não há tabela nem chave duplicada no código")
     func noDuplicates() {
         #expect(Set(catalogs.map(\.table)).count == catalogs.count, "Tabelas duplicadas")
@@ -98,16 +118,22 @@ struct CatalogTests {
 
     @Test("Resolver lê o bundle real")
     func resolverReadsRealBundle() {
-        let texts = TextResolver<AccordionCatalog>()
-        #expect(texts(.titleFallback) != "title.fallback")
-        #expect(texts(.expandedValue) != "a11y.value.expanded")
-        #expect(texts(.checkboxLabel("Item")).contains("Item"))
+        let strings = AccordionStrings()
+        #expect(strings.titleFallback != "title.fallback")
+        #expect(strings.expandedValue != "a11y.value.expanded")
+        #expect(strings.checkboxLabel("Item").contains("Item"))
     }
 
     @Test("Resolver substitui argumentos")
     func resolverFormatsArguments() {
-        let texts = TextResolver<AccordionCatalog>(source: StubSource())
-        #expect(texts(.checkboxLabel("Item")) == "Selecionar Item")
+        let strings = AccordionStrings(source: StubSource(format: "Selecionar %1$@"))
+        #expect(strings.checkboxLabel("Item") == "Selecionar Item")
+    }
+
+    @Test("Texto com % literal e sem argumentos não é tratado como formato")
+    func percentWithoutArgumentsIsLiteral() {
+        let strings = AccordionStrings(source: StubSource(format: "Desconto de 100% hoje"))
+        #expect(strings.titleFallback == "Desconto de 100% hoje")
     }
 
     private func report(_ catalog: DeclaredCatalog, in localization: String) {
@@ -123,5 +149,6 @@ struct CatalogTests {
 }
 
 private struct StubSource: TextSource {
-    func string(forKey key: String, table: String) -> String { "Selecionar %1$@" }
+    let format: String
+    func string(forKey key: String, table: String) -> String { format }
 }

@@ -1,15 +1,13 @@
 import SwiftUI
 
 public struct Card: View {
-    private let texts = TextResolver<AccordionCatalog>()
+    private let strings = AccordionStrings()
 
     public init() {}
 
     public var body: some View {
         VStack {
-            Text(texts(.titleFallback))
-                .accessibilityValue(.expandedValue, using: texts)
-                .accessibilityHint(.toggleHint, using: texts)
+            Text(strings.titleFallback)
         }
         .frame(maxWidth: .infinity)
         .padding(20)
