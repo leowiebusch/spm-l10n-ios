@@ -1,0 +1,19 @@
+/* Accordion.strings — "a11y.*" keys are accessibility texts */
+
+/* MARK: - Visual */
+"title.fallback" = "Section";
+
+/* MARK: - Accessibility: state (header accessibilityValue) */
+"a11y.value.expanded" = "Expanded";
+"a11y.value.collapsed" = "Collapsed";
+"a11y.hint.toggle" = "Double-tap to expand or collapse";
+
+/* MARK: - Accessibility: selection */
+/* %1$@ = item title */
+"a11y.selection.checkbox.label" = "Select %1$@";
+/* %1$@ = item title */
+"a11y.selection.radio_button.label" = "Choose %1$@";
+"a11y.selection.checked" = "Checked";
+"a11y.selection.unchecked" = "Unchecked";
+"a11y.selection.selected" = "Selected";
+"a11y.selection.not_selected" = "Not selected";
